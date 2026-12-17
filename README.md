@@ -1,6 +1,29 @@
-# 🗳️ Election Vote System (`election-vote`)
+# Online Voting System
 
-Secure online election voting platform built with **Spring Boot 3**, **Thymeleaf**, **Bootstrap 5**, **H2 Database**, and **WebAuthn / Passkeys**.
+A full-stack academic voting prototype built with Java, Spring Boot and server-rendered web pages. It demonstrates voter onboarding, constituency-based ballots, passkey authentication and election administration.
+
+**Project status:** Academic portfolio demonstration, not a production election system.
+
+## Project at a glance
+
+| Area | Technology / implementation |
+| --- | --- |
+| Backend | Java 21, Spring Boot, Maven |
+| Frontend | Thymeleaf, Bootstrap 5, JavaScript |
+| Database | H2 for local development |
+| Authentication | WebAuthn passkeys, OTP verification |
+| Testing | 64 passing Maven tests reported in the local release validation |
+
+## Application workflow
+
+1. Register a demo voter and select a constituency.
+2. Sign in, select an election and complete OTP and passkey verification.
+3. Choose an eligible candidate or NOTA and submit the ballot.
+4. Receive a SHA-256 receipt hash; administrators manage elections and aggregate results.
+
+## Scope and attribution
+
+This project originated as a college group project. This repository is a portfolio edition; it does not imply exclusive authorship. Use synthetic voter information and test images only. No official voter registry integration or independent election-security certification is claimed.
 
 ## 🚀 Features
 
@@ -9,7 +32,7 @@ Secure online election voting platform built with **Spring Boot 3**, **Thymeleaf
 - **Area-specific ballots**: Eligible voters can select one candidate in their constituency or NOTA.
 - **Candidate registration and review**: Candidates can submit their profile, party symbol, photo, and manifesto for upcoming elections. Administrators review, edit, and approve submissions; pending profiles remain off voter ballots, and approved profile changes are read from the database.
 - **Automatic sign-out**: Casting a ballot records a receipt and ends the voter session.
-- **Verifiable Vote Receipts**: Every submitted ballot generates an immutable SHA-256 cryptographic receipt hash.
+- **Verifiable Vote Receipts**: Every submitted ballot generates an SHA-256 receipt hash.
 - **Aggregate Results Dashboard**: Administrators can view live candidate vote totals and a bar chart, including while an election is open. Individual voter choices are not shown in the results; public results remain sealed until voting closes.
 - **Admin Control Panel**: Full administration interface to manage elections, candidates, voter registrations, and audit logs.
 - **Indian district and state selection**: Registration, voter profiles, and candidate profiles use a shared directory of 784 districts across India's 28 states and 8 union territories. The app stores locations as `District, State` (for example, `Hyderabad, Telangana`) and validates submitted pairs against that directory.
@@ -31,9 +54,6 @@ election-vote/
 ├── pom.xml
 ├── README.md
 ├── AGENTS.md
-├── .agent/
-│   └── rules/
-│       └── project-rules.md
 └── src/
     ├── main/
     │   ├── java/com/electionvote/
@@ -82,7 +102,7 @@ election-vote/
 ## 🛠️ Getting Started
 
 ### Prerequisites
-- JDK 25+
+- JDK 21+
 - Apache Maven 3.8+
 
 ### Running the Application Locally
@@ -109,3 +129,11 @@ Remove-Variable securePassword
 The default local profile uses an H2 file database under `data/`; the H2 console is disabled. The PostgreSQL profile requires `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `WEBAUTHN_HOSTNAME`, and `WEBAUTHN_ORIGIN` from the deployment environment and disables the local demo-election seed. Use a secret manager for database credentials, use a least-privilege database account, and never commit `.env` files or real credentials. Production passkeys require a public HTTPS origin whose hostname exactly matches the WebAuthn relying-party ID.
 
 The demo OTP fallback is disabled by default, including in the `demo` profile. To enable it for local testing only, set `SPRING_PROFILES_ACTIVE=demo` and `DEMO_OTP_FALLBACK_ENABLED=true`; do not run it behind a reverse proxy or expose it publicly. Production profiles disable this fallback even if the demo profile is also active.
+
+## Run the test suite
+
+```bash
+mvn test
+```
+
+See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party attribution.
