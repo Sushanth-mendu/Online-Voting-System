@@ -9,8 +9,6 @@ CREATE TABLE IF NOT EXISTS voters (
     national_id VARCHAR(255) UNIQUE,
     mobile_number VARCHAR(50),
     constituency VARCHAR(255),
-    voter_id_front_path VARCHAR(500),
-    voter_id_back_path VARCHAR(500),
     otp_verified BOOLEAN DEFAULT FALSE,
     biometric_verified BOOLEAN DEFAULT FALSE,
     role VARCHAR(50) NOT NULL,

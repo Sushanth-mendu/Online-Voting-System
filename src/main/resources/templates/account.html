@@ -56,19 +56,14 @@
             </div>
 
             <div class="card-custom p-4">
-                <h4>Secure your voter account with a passkey</h4>
-                <p class="text-muted">Your device verifies your identity. Biometric data stays on your device and is never sent to this site.</p>
-                <div id="passkeyMessage" class="alert" role="status" aria-live="polite" hidden></div>
-                <button type="button" class="btn btn-outline-primary" onclick="registerPasskey()">
-                    Set up a passkey
-                </button>
+                <h4>Passkey sign in</h4>
+                <p class="text-muted mb-0">Your registered passkey is required to sign in. For security, passkeys can only be enrolled during the account registration session.</p>
             </div>
         </div>
     </div>
 </main>
 
 <footer th:replace="~{fragments/footer :: footer}"></footer>
-<script th:src="@{/js/webauthn.js}"></script>
 <script th:src="@{/js/indian-location-picker.js(v=20261006-1)}"></script>
 </body>
 </html>

@@ -52,53 +52,45 @@
 
         <section class="login-role-panel voter-login-panel" aria-labelledby="voter-login-title">
                 <div class="alert alert-danger" role="alert" th:if="${voterErrorMessage}" th:text="${voterErrorMessage}"></div>
+                <div class="alert alert-warning" role="note">
+                    Academic demo only. Use synthetic voter IDs and fictional data; do not enter real personal information. This app is not connected to an official voter registry.
+                </div>
                 <div class="login-role-heading">
                     <div>
                         <h2 id="voter-login-title">Voter sign in</h2>
-                        <p>For people who are casting a vote</p>
+                        <p>For synthetic demo accounts</p>
                     </div>
                 </div>
 
-                <form th:action="@{/voter-login}" method="post" enctype="multipart/form-data">
+                <form id="voterLoginForm" method="post" onsubmit="loginVoterWithPasskey(event)">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <div class="mb-3">
-                        <label class="form-label fw-bold" for="voterId">Voter ID number</label>
+                        <label class="form-label fw-bold" for="voterId">Synthetic voter ID</label>
                         <input class="form-control form-control-lg" id="voterId" name="voterId" type="text"
-                               placeholder="Enter your voter ID number"
-                               autocomplete="off" required>
+                               placeholder="Enter your synthetic demo ID"
+                               autocomplete="username" required>
                     </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold" for="voterIdFront">Front photo of voter ID</label>
-                        <input class="form-control" id="voterIdFront" name="voterIdFront" type="file"
-                               accept="image/jpeg,image/png" aria-describedby="photo-help" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold" for="voterIdBack">Back photo of voter ID</label>
-                        <input class="form-control" id="voterIdBack" name="voterIdBack" type="file"
-                               accept="image/jpeg,image/png" aria-describedby="photo-help" required>
-                        <div class="form-text" id="photo-help">Use clear JPEG or PNG photos, up to 5 MB each.</div>
-                    </div>
-
+                    <div id="voterLoginMessage" class="alert" role="status" aria-live="polite" hidden></div>
                     <div class="demo-notice" role="note">
-                        <strong>Local demo identity check</strong>
-                        <span>Register your ID in this app before signing in. There is no Election Commission connection, and uploaded photos are not checked against an official register.</span>
+                        <strong>Passkey sign in</strong>
+                        <span>Register your account and passkey first. Your voter ID identifies the account; only its registered passkey authenticates you.</span>
                     </div>
                     <p class="small mt-3">New voter? <a th:href="@{/register}">Create a voter account and add your ID</a>.</p>
 
                     <div class="login-next-steps">
                         <h3>What happens next?</h3>
                         <ol>
-                            <li>Choose your election</li>
-                            <li>Confirm your registered mobile and OTP</li>
-                            <li>Verify your passkey, then choose one candidate or NOTA</li>
+                            <li>Sign in with your registered passkey</li>
+                            <li>Choose an election and confirm your registered mobile with OTP</li>
+                            <li>Verify your passkey again, then choose one candidate or NOTA</li>
                         </ol>
                     </div>
 
-                    <button class="btn btn-primary-inst btn-lg w-100" type="submit">Check ID and continue</button>
+                    <button class="btn btn-primary-inst btn-lg w-100" type="submit">Sign in with passkey</button>
                 </form>
         </section>
     </section>
 </main>
+<script th:src="@{/js/webauthn.js}"></script>
 </body>
 </html>

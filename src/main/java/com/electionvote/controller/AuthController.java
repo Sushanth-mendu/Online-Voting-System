@@ -5,30 +5,20 @@ import com.electionvote.dto.RegistrationRequest;
 import com.electionvote.model.Voter;
 import com.electionvote.service.VoterService;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AuthController {
 
     private final VoterService voterService;
-    private final SecurityContextRepository securityContextRepository =
-            new HttpSessionSecurityContextRepository();
 
     public AuthController(VoterService voterService) {
         this.voterService = voterService;
@@ -48,54 +38,10 @@ public class AuthController {
         if (registered != null) {
             model.addAttribute("successMessage", "admin".equals(registered)
                     ? "Administrator account created. Log in with your email and password."
-                    : "Voter account created. Enter your voter ID to continue.");
+                    : "Voter account created. Complete passkey setup, then sign in with your voter ID and passkey.");
         }
         model.addAttribute("adminLoginOpen", error != null || registered != null);
         return "index";
-    }
-
-    @PostMapping("/voter-login")
-    public String voterLogin(@RequestParam String voterId,
-                             @RequestParam MultipartFile voterIdFront,
-                             @RequestParam MultipartFile voterIdBack,
-                             HttpServletRequest request,
-                             HttpServletResponse response,
-                             RedirectAttributes redirectAttributes) {
-        String normalizedVoterId;
-        try {
-            normalizedVoterId = VoterService.normalizeNationalId(voterId);
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("voterErrorMessage",
-                    e.getMessage());
-            return "redirect:/";
-        }
-
-        Voter voter = voterService.findByNationalId(normalizedVoterId)
-                .filter(candidate -> "ROLE_VOTER".equals(candidate.getRole()) && candidate.isEnabled())
-                .orElse(null);
-        if (voter == null) {
-            redirectAttributes.addFlashAttribute("voterErrorMessage",
-                    "That ID is not registered in this local demo yet. Create a voter account with this ID first. Uploaded photos are not checked against an official voter registry.");
-            return "redirect:/";
-        }
-
-        try {
-            voterService.storeVoterIdDocuments(voter, voterIdFront, voterIdBack);
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("voterErrorMessage", e.getMessage());
-            return "redirect:/";
-        } catch (IllegalStateException e) {
-            redirectAttributes.addFlashAttribute("voterErrorMessage",
-                    "We could not save the ID photos. Please try again.");
-            return "redirect:/";
-        }
-
-        authenticateVoter(voter, request, response);
-        request.getSession().setAttribute("voter_id_verified_demo", true);
-
-        redirectAttributes.addFlashAttribute("identityVerifiedMessage",
-                "Your voter ID number matched a voter record in this local demo. Choose an election to continue.");
-        return "redirect:/elections";
     }
 
     // Voter Registration
@@ -105,48 +51,34 @@ public class AuthController {
         return "register";
     }
 
-    @PostMapping("/register")
+    @PostMapping(value = "/register", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public String registerVoter(@ModelAttribute RegistrationRequest registrationRequest,
                                 HttpServletRequest request,
-                                HttpServletResponse response,
                                 Model model) {
+        Voter voter;
         try {
-            Voter voter = voterService.registerVoter(registrationRequest);
-            authenticateVoter(voter, request, response);
-            request.getSession().setAttribute("passkey_registration_pending", true);
-            return "redirect:/register/passkey";
+            voter = voterService.registerVoter(registrationRequest);
         } catch (IllegalArgumentException e) {
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("registrationRequest", registrationRequest);
             return "register";
         } catch (IllegalStateException e) {
-            model.addAttribute("errorMessage", "We could not save your voter ID photos. Please try again.");
+            model.addAttribute("errorMessage", "We could not create the demo account. Please try again.");
             model.addAttribute("registrationRequest", registrationRequest);
             return "register";
         }
+        request.getSession(true);
+        request.changeSessionId();
+        request.getSession().setAttribute("pending_voter_registration_username", voter.getUsername());
+        return "redirect:/register/passkey";
     }
 
     @GetMapping("/register/passkey")
     public String registerPasskeyPage(HttpSession session) {
-        if (!Boolean.TRUE.equals(session.getAttribute("passkey_registration_pending"))) {
-            return "redirect:/";
+        if (!(session.getAttribute("pending_voter_registration_username") instanceof String)) {
+            return "redirect:/login";
         }
         return "register-passkey";
-    }
-
-    private void authenticateVoter(Voter voter, HttpServletRequest request, HttpServletResponse response) {
-        request.getSession(true);
-        request.changeSessionId();
-        var principal = User.withUsername(voter.getUsername())
-                .password("")
-                .authorities(new SimpleGrantedAuthority(voter.getRole()))
-                .build();
-        var authentication = new UsernamePasswordAuthenticationToken(
-                principal, null, principal.getAuthorities());
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-        securityContextRepository.saveContext(context, request, response);
     }
 
     // Admin Registration

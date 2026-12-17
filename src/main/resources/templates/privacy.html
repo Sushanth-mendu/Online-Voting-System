@@ -8,14 +8,16 @@
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="card-custom p-4">
-                <h2>Voter Privacy Policy</h2>
-                <p class="text-muted">Last Updated: October 2026</p>
+                <h1 class="h2">Academic Demo Privacy Notice</h1>
                 <hr>
-                <h5>1. Ballot Secrecy</h5>
-                <p>Ballot selections are stored independently from personally identifiable voter records using SHA-256 cryptographic hashes to preserve ballot secrecy while retaining voter verification capabilities.</p>
+                <div class="alert alert-warning" role="note">
+                    This is an academic demonstration, not an election service. Use synthetic data only. Do not submit real names, voter IDs, phone numbers, or identity documents.
+                </div>
+                <h2 class="h5">Information used in the demo</h2>
+                <p>The application stores the synthetic voter ID, demo mobile number, constituency, passkey public-key credential data, and voting records needed to demonstrate its workflows in the configured database. It does not collect identity-document images or biometric data.</p>
 
-                <h5>2. Data Retention</h5>
-                <p>Voter identification records are encrypted and retained solely for verifying eligibility and generating cryptographic audit trails during official election windows.</p>
+                <h2 class="h5">Verification and retention</h2>
+                <p>The app does not verify identities against an official voter registry. Its demo OTP and passkey steps do not make it suitable for real elections. Data retention depends on the database and environment configured by the person running the application; there is no official election retention policy.</p>
             </div>
         </div>
     </div>

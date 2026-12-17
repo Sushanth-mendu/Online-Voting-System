@@ -41,30 +41,20 @@
             <div class="alert alert-warning" th:if="${alreadyVoted}">
                 You have already voted in this election. Each voter can submit only one ballot.
             </div>
+            <div class="alert alert-info" role="note">
+                Academic demo only. Use synthetic voter data; do not enter real personal information. No identity documents are collected, and no official voter registry is checked.
+            </div>
 
             <section th:if="${step == 1 and !alreadyVoted}" class="card-inst p-4">
-                <span class="step-kicker">IDENTITY CHECK · STEP 1 OF 5</span>
-                <h2 class="h5 mb-2">Confirm your voter ID</h2>
-                <p class="text-muted small mb-4">Enter the ID linked to your voter account and upload clear photos of both sides of your card.</p>
-                <form th:action="@{'/ballot/wizard/' + ${election.id} + '/step1'}" method="post" enctype="multipart/form-data">
+                <span class="step-kicker">DEMO ACCOUNT CHECK · STEP 1 OF 5</span>
+                <h2 class="h5 mb-2">Confirm your synthetic voter ID</h2>
+                <p class="text-muted small mb-4">Enter the fictional ID associated with your demo account. This only compares the value stored in this app; it does not verify real-world identity.</p>
+                <form th:action="@{'/ballot/wizard/' + ${election.id} + '/step1'}" method="post">
                     <div class="mb-3">
-                        <label class="form-label fw-bold" for="voterId">Official voter ID number</label>
-                        <input type="text" id="voterId" name="voterId" class="form-control" th:value="${voter.nationalId}" placeholder="Enter your voter ID" autocomplete="off" required>
-                        <small class="form-text">Must match the voter ID registered to your account.</small>
+                        <label class="form-label fw-bold" for="voterId">Synthetic voter ID</label>
+                        <input type="text" id="voterId" name="voterId" class="form-control" th:value="${voter.nationalId}" placeholder="Enter your synthetic demo ID" autocomplete="off" required>
+                        <small class="form-text">Must match the synthetic ID in your demo account. Do not enter a real voter ID.</small>
                     </div>
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <label for="voterIdFront" class="form-label fw-bold">Front of voter ID</label>
-                            <input type="file" name="voterIdFront" id="voterIdFront" class="form-control" accept="image/jpeg,image/png" required>
-                            <small class="form-text">JPEG or PNG, up to 5 MB</small>
-                        </div>
-                        <div class="col-md-6">
-                            <label for="voterIdBack" class="form-label fw-bold">Back of voter ID</label>
-                            <input type="file" name="voterIdBack" id="voterIdBack" class="form-control" accept="image/jpeg,image/png" required>
-                            <small class="form-text">JPEG or PNG, up to 5 MB</small>
-                        </div>
-                    </div>
-                    <div class="ballot-notice mb-4">Your ID images are stored privately for verification and are not made public.</div>
                     <div class="d-flex justify-content-end">
                         <button type="submit" class="btn btn-primary-inst">Continue to mobile verification &rarr;</button>
                     </div>
@@ -138,11 +128,9 @@
                         th:onclick="'authenticatePasskeyForVote(' + ${election.id} + ')'">
                     Verify passkey &amp; continue
                 </button>
-                <button th:unless="${hasPasskey}" type="button" class="btn btn-primary-inst btn-lg w-100"
-                        th:attr="data-voting-election-id=${election.id}" onclick="registerPasskey()">
-                    Set up a passkey &amp; verify
-                </button>
-                <p class="small text-muted mt-3 mb-0" th:if="${!hasPasskey}">Set up a passkey once, then verify with it before viewing the ballot.</p>
+                <p class="alert alert-warning mb-0" th:unless="${hasPasskey}">
+                    No passkey is registered for this account. Passkeys can only be enrolled during voter registration.
+                </p>
             </section>
 
             <section th:if="${step == 5}" class="card-inst p-4">

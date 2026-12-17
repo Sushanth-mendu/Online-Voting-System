@@ -2,7 +2,7 @@
 
 A full-stack academic voting prototype built with Java, Spring Boot and server-rendered web pages. It demonstrates voter onboarding, constituency-based ballots, passkey authentication and election administration.
 
-**Project status:** Academic portfolio demonstration, not a production election system.
+**Project status:** Academic portfolio demonstration using synthetic voter data only; not a production election system.
 
 ## Project at a glance
 
@@ -12,23 +12,23 @@ A full-stack academic voting prototype built with Java, Spring Boot and server-r
 | Frontend | Thymeleaf, Bootstrap 5, JavaScript |
 | Database | H2 for local development |
 | Authentication | WebAuthn passkeys, OTP verification |
-| Testing | 64 passing Maven tests reported in the local release validation |
+| Testing | 66 passing Maven tests reported in the local release validation |
 
 ## Application workflow
 
 1. Register a demo voter and select a constituency.
-2. Sign in, select an election and complete OTP and passkey verification.
+2. Sign in with the voter's registered passkey, select an election, and complete the election OTP and passkey checks.
 3. Choose an eligible candidate or NOTA and submit the ballot.
 4. Receive a SHA-256 receipt hash; administrators manage elections and aggregate results.
 
 ## Scope and attribution
 
-This project originated as a college group project. This repository is a portfolio edition; it does not imply exclusive authorship. Use synthetic voter information and test images only. No official voter registry integration or independent election-security certification is claimed.
+This project originated as a college group project. This repository is a portfolio edition; it does not imply exclusive authorship. Use fictional voter IDs and synthetic contact details only. Do not enter real personal data or identity documents. No official voter registry integration or independent election-security certification is claimed.
 
 ## 🚀 Features
 
-- **Separate voter and administrator accounts**: Voters register with a voter ID, constituency, an Indian mobile number, ID photos, and a device passkey; voter email and password are not required. Constituency names must match the names assigned to candidates by administrators. The initial administrator is provisioned from environment variables, and only signed-in administrators can create additional administrator accounts.
-- **Guided sign-in and voting journey**: Voters register with voter ID, Indian mobile number, front/back ID photos, and a device passkey; they then sign in with voter ID and photos, choose an election, confirm their registered mobile with a six-digit code, and verify their passkey before candidate names are shown. Administrators sign in with email and password.
+- **Separate voter and administrator accounts**: Demo voters register with synthetic voter IDs, fictional mobile numbers, a constituency, and a device passkey; voter email and password are not required. Voter identity documents are not collected. The initial administrator is provisioned from environment variables, and only signed-in administrators can create additional administrator accounts.
+- **Guided sign-in and voting journey**: Demo voters register with synthetic voter IDs and mobile numbers and set up a device passkey; the ID identifies the account at sign-in, while the registered passkey authenticates it. Voters then choose an election, complete the configured demo OTP step, and verify their passkey before candidate names are shown. Administrators sign in with email and password.
 - **Area-specific ballots**: Eligible voters can select one candidate in their constituency or NOTA.
 - **Candidate registration and review**: Candidates can submit their profile, party symbol, photo, and manifesto for upcoming elections. Administrators review, edit, and approve submissions; pending profiles remain off voter ballots, and approved profile changes are read from the database.
 - **Automatic sign-out**: Casting a ballot records a receipt and ends the voter session.
@@ -39,11 +39,10 @@ This project originated as a college group project. This repository is a portfol
 
 ### Local demo verification
 
-- OTPs are sent through MSG91 and verified with the provider; codes expire after five minutes. Configure `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` as environment variables after setting up an approved MSG91 OTP template and India SMS/DLT requirements. Never put secrets in source control or paste them into chat. For local-only UI testing without SMS, explicitly activate the `demo` profile and set `DEMO_OTP_FALLBACK_ENABLED=true`. Demo mode generates a random five-minute OTP on the backend and displays it below the OTP input only when the connection's remote address is loopback and no proxy headers are present. It does not call MSG91. This bypasses phone possession verification and must never be used for a real election or exposed through a proxy.
+- OTPs are sent through MSG91 and verified with the provider; codes expire after five minutes. Configure `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` as environment variables after setting up an approved MSG91 OTP template and India SMS/DLT requirements. Never put secrets in source control or paste them into chat. For local-only demo testing with synthetic mobile numbers and without SMS, explicitly activate the `demo` profile and set `DEMO_OTP_FALLBACK_ENABLED=true`. Demo mode generates a random five-minute OTP on the backend and displays it below the OTP input only when the connection's remote address is loopback and no proxy headers are present. It does not call MSG91. This bypasses phone possession verification and must never be used for a real election or exposed through a proxy.
 - Passkeys require a supported browser/device and a secure context. For local development, use `http://localhost:8080`.
-- Voter sign-in is demo-only: the submitted ID number is matched against voter records in this app. This is not an Election Commission voter-list check, and the ID photos are not authenticated against an official source. A voter ID number alone must not be treated as proof of identity for a real election.
-- Register a voter account with the ID and constituency before using voter sign-in. IDs are normalized for letter case, spaces, and hyphens; Indian mobile numbers are stored as ten digits. This local app does not verify voter eligibility against an official registry, and constituency information entered here is not checked against an official source.
-- Voter ID uploads are validated as JPEG/PNG images (up to 5 MB each) and stored under `data/private/voter_ids`, outside the public static directory. The local demo does not connect to an official voter registry or automatically establish that an uploaded document is authentic.
+- Voter sign-in requires the account's registered passkey; entering a voter ID alone never authenticates an account. Passkeys must be discoverable and enrollment is limited to the server-side session created during registration. There is no ID-only fallback or account recovery flow for accounts without a usable passkey.
+- Use synthetic voter IDs, fictional mobile numbers, and other test values only. Registration and voting do not accept or store voter-ID images or other identity documents. The local demo does not verify voter eligibility or identity against an official registry.
 - Configure `WEBAUTHN_HOSTNAME` and `WEBAUTHN_ORIGIN` to match the deployed HTTPS domain before using passkeys outside local development.
 - The district directory at `src/main/resources/static/data/india-states-districts.json` is from [KTBsomen/Indian-state-district-json](https://github.com/KTBsomen/Indian-state-district-json/tree/eca3f1febe35c7c5fc4c3c9bc78e3438529e4c80), pinned to commit `eca3f1febe35c7c5fc4c3c9bc78e3438529e4c80` (2026-09-20). Its README identifies the Government of India IGOD state/district directory as its source. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the required MIT license notice. This dataset is provided for convenience; verify administrative boundaries and names against current official records before operational use. Existing exact generic demo labels such as `North District` are migrated to `Hyderabad, Telangana`; this is a placeholder replacement, not a claim about those records' actual locations.
 
@@ -111,7 +110,7 @@ mvn spring-boot:run
 ```
 Access the application at `http://localhost:8080`.
 
-No administrator or voter credentials are seeded. Register a voter through the UI. To create the initial administrator, provide both `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` through a local environment or secret manager for one application startup. The password must be at least 16 characters. The bootstrap is idempotent for an existing administrator; unset the variables after the account has been created. Public administrator registration is disabled. A signed-in administrator can create additional administrator accounts.
+No administrator or voter credentials are seeded. Register a synthetic demo voter through the UI; do not enter real personal information. To create the initial administrator, provide both `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` through a local environment or secret manager for one application startup. The password must be at least 16 characters. The bootstrap is idempotent for an existing administrator; unset the variables after the account has been created. Public administrator registration is disabled. A signed-in administrator can create additional administrator accounts.
 
 For a local PowerShell session, for example:
 

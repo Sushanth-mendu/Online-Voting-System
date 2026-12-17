@@ -45,14 +45,15 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/webauthn/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/webauthn/authenticate/**"))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/elections", "/how-it-works", "/help", "/contact", "/voter-login",
-                                 "/privacy", "/terms", "/register", "/login", "/confirmation",
+                .requestMatchers("/", "/elections", "/how-it-works", "/help", "/contact",
+                                 "/privacy", "/terms", "/register", "/register/passkey", "/login", "/confirmation",
                                  "/candidate/register", "/candidate-images/**",
                                  "/data/india-states-districts.json",
                                  "/css/**", "/js/**", "/vendor/**", "/bootstrap/**",
                                  "/favicon.svg", "/favicon.ico").permitAll()
+                .requestMatchers("/api/webauthn/login/**", "/api/webauthn/register/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/candidate/**").hasRole("VOTER")
                 .requestMatchers("/api/webauthn/**", "/ballot/**", "/my-votes", "/account").hasRole("VOTER")

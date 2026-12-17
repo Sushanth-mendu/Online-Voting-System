@@ -14,6 +14,7 @@ import com.yubico.webauthn.data.AuthenticatorSelectionCriteria;
 import com.yubico.webauthn.data.ByteArray;
 import com.yubico.webauthn.data.PublicKeyCredential;
 import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
+import com.yubico.webauthn.data.ResidentKeyRequirement;
 import com.yubico.webauthn.data.UserIdentity;
 import com.yubico.webauthn.data.UserVerificationRequirement;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -38,8 +40,10 @@ public class WebAuthnService {
     private final Map<String, PendingRegistration> pendingRegistrations = new ConcurrentHashMap<>();
     private final Map<String, PendingAssertion> pendingAssertions = new ConcurrentHashMap<>();
 
-    private record PendingRegistration(String username, PublicKeyCredentialCreationOptions options, Instant expiresAt) {}
-    private record PendingAssertion(String username, AssertionRequest request, Instant expiresAt) {}
+    private record PendingRegistration(
+            String username, PublicKeyCredentialCreationOptions options, Instant expiresAt, String sessionId) {}
+    private record PendingAssertion(String username, AssertionRequest request, Instant expiresAt, String sessionId) {}
+    public record AssertionOptions(String challenge, String optionsJson) {}
 
     public WebAuthnService(PasskeyCredentialRepository passkeyCredentialRepository,
                            VoterRepository voterRepository,
@@ -50,6 +54,10 @@ public class WebAuthnService {
     }
 
     public String generateRegistrationOptions(Voter voter) {
+        return generateRegistrationOptions(voter, null);
+    }
+
+    public String generateRegistrationOptions(Voter voter, String sessionId) {
         if (voter.getId() == null) {
             throw new IllegalStateException("Voter account must be saved before registering a passkey");
         }
@@ -62,20 +70,34 @@ public class WebAuthnService {
                 StartRegistrationOptions.builder()
                         .user(user)
                         .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
+                                .residentKey(ResidentKeyRequirement.REQUIRED)
                                 .userVerification(UserVerificationRequirement.REQUIRED)
                                 .build())
                         .build());
         String challenge = options.getChallenge().getBase64Url();
         pendingRegistrations.put(challenge, new PendingRegistration(
-                voter.getUsername(), options, Instant.now().plusSeconds(CHALLENGE_TTL_SECONDS)));
+                voter.getUsername(), options, Instant.now().plusSeconds(CHALLENGE_TTL_SECONDS), sessionId));
         return toCredentialsCreateJson(options);
     }
 
     @Transactional
     public PasskeyCredential finishRegistration(String username, String challenge, String credentialJson) {
-        PendingRegistration pending = pendingRegistrations.remove(challenge);
+        return finishRegistration(username, challenge, credentialJson, null);
+    }
+
+    @Transactional
+    public PasskeyCredential finishRegistration(
+            String username, String challenge, String credentialJson, String sessionId) {
+        PendingRegistration pending = challenge == null ? null : pendingRegistrations.get(challenge);
         if (pending == null || pending.expiresAt().isBefore(Instant.now())
-                || !pending.username().equals(username)) {
+                || !pending.username().equals(username)
+                || !Objects.equals(pending.sessionId(), sessionId)) {
+            if (pending != null && pending.expiresAt().isBefore(Instant.now())) {
+                pendingRegistrations.remove(challenge, pending);
+            }
+            throw new IllegalArgumentException("Passkey registration challenge is invalid or expired");
+        }
+        if (!pendingRegistrations.remove(challenge, pending)) {
             throw new IllegalArgumentException("Passkey registration challenge is invalid or expired");
         }
         try {
@@ -107,6 +129,20 @@ public class WebAuthnService {
     }
 
     public String generateAssertionOptions(String username) {
+        return generateAssertionOptions(username, null).optionsJson();
+    }
+
+    public AssertionOptions generateDiscoverableAssertionOptions(String sessionId) {
+        AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
+                .userVerification(UserVerificationRequirement.REQUIRED)
+                .build());
+        String challenge = request.getPublicKeyCredentialRequestOptions().getChallenge().getBase64Url();
+        pendingAssertions.put(challenge, new PendingAssertion(
+                null, request, Instant.now().plusSeconds(CHALLENGE_TTL_SECONDS), sessionId));
+        return new AssertionOptions(challenge, toCredentialsGetJson(request));
+    }
+
+    public AssertionOptions generateAssertionOptions(String username, String sessionId) {
         if (passkeyCredentialRepository.findByVoter_Username(username).stream()
                 .noneMatch(WebAuthnService::isUsableCredential)) {
             throw new IllegalStateException("Register a passkey before verifying your identity");
@@ -117,15 +153,38 @@ public class WebAuthnService {
                 .build());
         String challenge = request.getPublicKeyCredentialRequestOptions().getChallenge().getBase64Url();
         pendingAssertions.put(challenge, new PendingAssertion(
-                username, request, Instant.now().plusSeconds(CHALLENGE_TTL_SECONDS)));
-        return toCredentialsGetJson(request);
+                username, request, Instant.now().plusSeconds(CHALLENGE_TTL_SECONDS), sessionId));
+        return new AssertionOptions(challenge, toCredentialsGetJson(request));
     }
 
     @Transactional
     public void verifyAssertion(String username, String challenge, String credentialJson) {
-        PendingAssertion pending = pendingAssertions.remove(challenge);
+        verifyAssertion(username, challenge, credentialJson, null);
+    }
+
+    @Transactional
+    public void verifyAssertion(String username, String challenge, String credentialJson, String sessionId) {
+        verifyAssertionInternal(username, challenge, credentialJson, sessionId, false);
+    }
+
+    @Transactional
+    public String verifyDiscoverableAssertion(String challenge, String credentialJson, String sessionId) {
+        return verifyAssertionInternal(null, challenge, credentialJson, sessionId, true);
+    }
+
+    private String verifyAssertionInternal(
+            String username, String challenge, String credentialJson, String sessionId, boolean discoverable) {
+        PendingAssertion pending = challenge == null ? null : pendingAssertions.get(challenge);
         if (pending == null || pending.expiresAt().isBefore(Instant.now())
-                || !pending.username().equals(username)) {
+                || !Objects.equals(pending.username(), username)
+                || (pending.username() == null) != discoverable
+                || !Objects.equals(pending.sessionId(), sessionId)) {
+            if (pending != null && pending.expiresAt().isBefore(Instant.now())) {
+                pendingAssertions.remove(challenge, pending);
+            }
+            throw new IllegalArgumentException("Passkey verification challenge is invalid or expired");
+        }
+        if (!pendingAssertions.remove(challenge, pending)) {
             throw new IllegalArgumentException("Passkey verification challenge is invalid or expired");
         }
         try {
@@ -136,15 +195,21 @@ public class WebAuthnService {
                     .request(pending.request())
                     .response(response)
                     .build());
+            String verifiedUsername = result.getUsername();
             if (!result.isSuccess() || !result.isUserVerified()
-                    || !username.equals(result.getUsername())) {
+                    || verifiedUsername == null
+                    || (username != null && !username.equals(verifiedUsername))) {
                 throw new IllegalArgumentException("Passkey verification failed");
             }
             PasskeyCredential saved = passkeyCredentialRepository.findByCredentialId(
                             result.getCredential().getCredentialId().getBase64Url())
                     .orElseThrow(() -> new IllegalArgumentException("Passkey is not registered to this voter"));
+            if (!verifiedUsername.equals(saved.getVoter().getUsername())) {
+                throw new IllegalArgumentException("Passkey is not registered to this voter");
+            }
             saved.setSignatureCount(result.getSignatureCount());
             passkeyCredentialRepository.save(saved);
+            return verifiedUsername;
         } catch (IOException e) {
             throw new IllegalArgumentException("Invalid passkey assertion response", e);
         } catch (com.yubico.webauthn.exception.AssertionFailedException e) {

@@ -10,29 +10,31 @@
             <div class="card-inst p-4">
                 <span class="step-kicker">VOTER PORTAL</span>
                 <h1 class="h3 mb-2">Create your voter account</h1>
-                <p class="text-muted small">Enter your voter ID and registered mobile number, upload both sides of your card, then set up your device passkey.</p>
+                <p class="text-muted small">Create a demo account with fictional details, then set up your device passkey.</p>
                 <div class="alert alert-warning" role="note">
-                    Local demo only: this form adds the voter ID to this app. It does not check an official voter registry or authenticate uploaded ID photos.
+                    <strong>Academic demo only.</strong> Use synthetic voter IDs, mobile numbers, and other fictional data only. Do not enter real personal information or upload identity documents. This app does not verify voter identity or connect to an official registry.
                 </div>
                 <hr>
 
                 <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-                <form th:action="@{/register}" method="post" enctype="multipart/form-data" th:object="${registrationRequest}">
+                <form th:action="@{/register}" method="post" th:object="${registrationRequest}">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-bold" for="nationalId">Official voter ID</label>
+                            <label class="form-label fw-bold" for="nationalId">Synthetic voter ID</label>
                             <input type="text" id="nationalId" name="nationalId" class="form-control" autocomplete="off" required>
+                            <div class="form-text">Enter a fictional demo identifier, not a real voter ID.</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold" for="mobileNumber">Mobile number linked to your voter ID</label>
+                            <label class="form-label fw-bold" for="mobileNumber">Synthetic demo mobile number</label>
                             <input type="tel" id="mobileNumber" name="mobileNumber" class="form-control"
                                    inputmode="numeric" pattern="(?:\+91[\s\x2d]?)?[6-9](?:[\s\x28\x29\x2d]*[0-9]){9}"
-                                   placeholder="10-digit Indian mobile number" autocomplete="tel" required>
+                                   placeholder="Synthetic 10-digit demo number" autocomplete="off" required>
+                            <div class="form-text">Use a fictional test number only; do not enter a real phone number.</div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-bold">District and state shown on your voter ID</label>
+                            <label class="form-label fw-bold">Demo district and state</label>
                             <div class="row g-2" data-location-picker>
                                 <div class="col-md-6">
                                     <select class="form-select" data-location-state aria-label="State or union territory" required></select>
@@ -41,19 +43,8 @@
                                     <select class="form-select" data-location-district aria-label="District" required disabled></select>
                                 </div>
                                 <input type="hidden" name="constituency" data-location-value>
-                                <div class="form-text" data-location-status>Choose the district and state from your voter ID.</div>
+                                <div class="form-text" data-location-status>Choose any location for this synthetic demo account.</div>
                             </div>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold" for="voterIdFront">Front photo of voter ID</label>
-                            <input type="file" id="voterIdFront" name="voterIdFront" class="form-control"
-                                   accept="image/jpeg,image/png" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold" for="voterIdBack">Back photo of voter ID</label>
-                            <input type="file" id="voterIdBack" name="voterIdBack" class="form-control"
-                                   accept="image/jpeg,image/png" required>
-                            <div class="form-text">Clear JPEG or PNG photos, up to 5 MB each.</div>
                         </div>
                     </div>
 
@@ -64,7 +55,7 @@
                 </form>
 
                 <div class="text-center mt-3 pt-2 border-top">
-                    <small class="text-muted">Already registered? <a th:href="@{/}">Sign in with voter ID</a></small>
+                    <small class="text-muted">Already registered? <a th:href="@{/}">Sign in with voter ID and passkey</a></small>
                 </div>
             </div>
         </div>

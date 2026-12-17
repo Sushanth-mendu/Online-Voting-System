@@ -13,6 +13,8 @@ import com.electionvote.repository.VoterRepository;
 import com.electionvote.service.ElectionService;
 import com.electionvote.service.Msg91OtpService;
 import com.electionvote.service.VotingService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.mock.web.MockHttpSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,13 +37,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -66,6 +71,9 @@ public class PageSmokeTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private ElectionRepository electionRepository;
@@ -122,17 +130,20 @@ public class PageSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(view().name("index"))
+                .andExpect(content().string(containsString("Academic demo only")))
+                .andExpect(content().string(containsString("synthetic voter IDs")))
                 .andExpect(content().string(containsString("name=\"voterId\"")))
-                .andExpect(content().string(containsString("name=\"voterIdFront\"")))
-                .andExpect(content().string(containsString("name=\"voterIdBack\"")))
+                .andExpect(content().string(containsString("loginVoterWithPasskey(event)")))
+                .andExpect(content().string(containsString("Sign in with passkey")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"voterIdFront\""))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">01</span>"))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">02</span>"))))
                 .andExpect(content().string(containsString("class=\"admin-login-menu\"")))
                 .andExpect(content().string(containsString("Administrator access</summary>")))
                 .andExpect(content().string(containsString("admin-login-toggle")))
                 .andExpect(content().string(containsString("name=\"username\"")))
-                .andExpect(content().string(containsString("Local demo identity check")))
-                .andExpect(content().string(containsString("placeholder=\"Enter your voter ID number\"")))
+                .andExpect(content().string(containsString("Passkey sign in")))
+                .andExpect(content().string(containsString("placeholder=\"Enter your synthetic demo ID\"")))
                 .andExpect(content().string(containsString(
                         "Initial administrator access is provisioned by the system operator.")))
                 .andExpect(content().string(containsString(
@@ -233,84 +244,87 @@ public class PageSmokeTest {
     }
 
     @Test
-    public void testVoterLoginRejectsAnIdNotInTheLocalVoterRecords() throws Exception {
-        mockMvc.perform(multipart("/voter-login")
-                        .file(new MockMultipartFile("voterIdFront", "", "image/png", new byte[0]))
-                        .file(new MockMultipartFile("voterIdBack", "", "image/png", new byte[0]))
-                        .with(csrf())
-                        .param("voterId", "NO-SUCH-VOTER"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/"));
-    }
-
-    @Test
-    public void testVoterLoginRejectsInvalidIdCharacters() throws Exception {
-        for (String voterId : new String[]{"ABC.123", "ABC/123"}) {
-            mockMvc.perform(multipart("/voter-login")
-                            .file(new MockMultipartFile("voterIdFront", "", "image/png", new byte[0]))
-                            .file(new MockMultipartFile("voterIdBack", "", "image/png", new byte[0]))
+    public void testLegacyVoterIdOnlyLoginRouteCannotAuthenticate() throws Exception {
+        MvcResult result = mockMvc.perform(post("/voter-login")
                             .with(csrf())
-                            .param("voterId", voterId))
+                            .param("voterId", "TESTVOTER001"))
                     .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/"))
-                    .andExpect(flash().attribute("voterErrorMessage",
-                            "Voter ID numbers may contain only letters, numbers, spaces, and hyphens."));
-        }
-    }
-
-    @Test
-    public void testMatchedVoterContinuesToMobileStepWithoutEmail() throws Exception {
-        String username = "voter-login-" + System.nanoTime();
-        String voterId = "TST-" + String.format("%07d", System.nanoTime() % 10_000_000);
-        Voter voter = voterRepository.save(new Voter(
-                username, username + "@example.com", "unused", "Demo Voter",
-                voterId, "9876543210", "Hyderabad, Telangana", "ROLE_VOTER"));
-        var elections = electionRepository.findAll();
-        assertFalse(elections.isEmpty(), "Demo data should include an election");
-
-        byte[] image = createPngImage();
-        try {
-            MvcResult loginResult = mockMvc.perform(multipart("/voter-login")
-                            .file(new MockMultipartFile("voterIdFront", "front.png", "image/png", image))
-                            .file(new MockMultipartFile("voterIdBack", "back.png", "image/png", image))
-                            .with(csrf())
-                            .param("voterId", voter.getNationalId().toLowerCase().replace("-", " ")))
-                    .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/elections"))
+                    .andExpect(redirectedUrl("http://localhost/login"))
                     .andReturn();
 
-            MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
-            assertNotNull(session);
-            mockMvc.perform(get("/elections").session(session))
-                    .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("Choose your election")))
-                    .andExpect(content().string(containsString("local demo")));
-            Long electionId = elections.getFirst().getId();
-            mockMvc.perform(get("/ballot/" + electionId).session(session))
-                    .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/ballot/wizard/" + electionId + "/step2"));
-            mockMvc.perform(get("/ballot/wizard/" + electionId + "/step2").session(session))
-                    .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("Confirm your registered mobile")))
-                    .andExpect(content().string(containsString("name=\"mobileNumber\"")))
-                    .andExpect(content().string(containsString("placeholder=\"Enter your 10-digit Indian mobile number\"")))
-                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("value=\"9876543210\""))))
-                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("readonly"))));
-        } finally {
-            voterRepository.findByUsername(username).ifPresent(saved -> {
-                try {
-                    if (saved.getVoterIdFrontPath() != null) {
-                        Files.deleteIfExists(Path.of(saved.getVoterIdFrontPath()));
-                    }
-                    if (saved.getVoterIdBackPath() != null) {
-                        Files.deleteIfExists(Path.of(saved.getVoterIdBackPath()));
-                    }
-                } catch (java.io.IOException e) {
-                    throw new IllegalStateException("Could not clean up test voter ID photos", e);
-                }
-                voterRepository.delete(saved);
-            });
-        }
+        assertNull(result.getRequest().getUserPrincipal());
+        mockMvc.perform(get("/account"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    public void testVoterLoginOptionsDoNotRevealAccountExistence() throws Exception {
+        MvcResult registeredId = mockMvc.perform(post("/api/webauthn/login/options")
+                        .with(csrf())
+                        .param("voterId", "TESTVOTER001"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        MvcResult unknownId = mockMvc.perform(post("/api/webauthn/login/options")
+                        .with(csrf())
+                        .param("voterId", "UNREGISTERED" + System.nanoTime()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode registeredOptions = objectMapper.readTree(registeredId.getResponse().getContentAsString());
+        JsonNode unknownOptions = objectMapper.readTree(unknownId.getResponse().getContentAsString());
+        Set<String> registeredResponseFields = new HashSet<>();
+        registeredOptions.fieldNames().forEachRemaining(registeredResponseFields::add);
+        Set<String> unknownResponseFields = new HashSet<>();
+        unknownOptions.fieldNames().forEachRemaining(unknownResponseFields::add);
+        assertEquals(registeredResponseFields, unknownResponseFields);
+        JsonNode registeredPublicKey = objectMapper.readTree(
+                registeredOptions.get("optionsJson").asText()).get("publicKey");
+        JsonNode unknownPublicKey = objectMapper.readTree(
+                unknownOptions.get("optionsJson").asText()).get("publicKey");
+        Set<String> registeredOptionFields = new HashSet<>();
+        registeredPublicKey.fieldNames().forEachRemaining(registeredOptionFields::add);
+        Set<String> unknownOptionFields = new HashSet<>();
+        unknownPublicKey.fieldNames().forEachRemaining(unknownOptionFields::add);
+        assertEquals(registeredOptionFields, unknownOptionFields);
+        assertNotNull(registeredOptions.get("challenge"));
+        assertNotNull(unknownOptions.get("challenge"));
+    }
+
+    @Test
+    public void testVoterLoginFinishWithoutChallengeCannotAuthenticate() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/webauthn/login/finish")
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(containsString("Unable to sign in")))
+                .andReturn();
+
+        MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
+        assertNotNull(session);
+        mockMvc.perform(get("/account").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    public void testPasskeyEnrollmentRequiresPendingRegistrationSession() throws Exception {
+        mockMvc.perform(get("/register/passkey"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        mockMvc.perform(get("/api/webauthn/register/options")
+                        .with(user(TEST_VOTER_USERNAME).roles("VOTER")))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/webauthn/register/finish")
+                        .with(user(TEST_VOTER_USERNAME).roles("VOTER"))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -509,10 +523,12 @@ public class PageSmokeTest {
                 .andExpect(content().string(containsString("name=\"nationalId\"")))
                 .andExpect(content().string(containsString("name=\"mobileNumber\"")))
                 .andExpect(content().string(containsString("name=\"constituency\"")))
+                .andExpect(content().string(containsString("Academic demo only")))
+                .andExpect(content().string(containsString("synthetic voter IDs")))
+                .andExpect(content().string(containsString("Synthetic voter ID")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("type=\"file\""))))
                 .andExpect(content().string(containsString("data-location-state")))
                 .andExpect(content().string(containsString("data-location-district")))
-                .andExpect(content().string(containsString("name=\"voterIdFront\"")))
-                .andExpect(content().string(containsString("name=\"voterIdBack\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"email\""))))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("name=\"password\""))));
     }
@@ -520,12 +536,10 @@ public class PageSmokeTest {
     @Test
     public void testVoterRegistrationSavesTheSubmittedConstituency() throws Exception {
         String nationalId = "REG-" + String.format("%07d", System.nanoTime() % 10_000_000);
-        byte[] image = createPngImage();
 
         try {
-            mockMvc.perform(multipart("/register")
-                            .file(new MockMultipartFile("voterIdFront", "front.png", "image/png", image))
-                            .file(new MockMultipartFile("voterIdBack", "back.png", "image/png", image))
+            mockMvc.perform(post("/register")
+                            .contentType("application/x-www-form-urlencoded")
                             .with(csrf())
                             .param("nationalId", nationalId)
                             .param("mobileNumber", "9876543210")
@@ -536,20 +550,20 @@ public class PageSmokeTest {
             Voter voter = voterRepository.findByNationalIdIgnoreCase(nationalId.replace("-", "")).orElseThrow();
             assertEquals("Hyderabad, Telangana", voter.getConstituency());
         } finally {
-            voterRepository.findByNationalIdIgnoreCase(nationalId.replace("-", "")).ifPresent(voter -> {
-                try {
-                    if (voter.getVoterIdFrontPath() != null) {
-                        Files.deleteIfExists(Path.of(voter.getVoterIdFrontPath()));
-                    }
-                    if (voter.getVoterIdBackPath() != null) {
-                        Files.deleteIfExists(Path.of(voter.getVoterIdBackPath()));
-                    }
-                } catch (java.io.IOException e) {
-                    throw new IllegalStateException("Could not clean up test voter ID photos", e);
-                }
-                voterRepository.delete(voter);
-            });
+            voterRepository.findByNationalIdIgnoreCase(nationalId.replace("-", ""))
+                    .ifPresent(voterRepository::delete);
         }
+    }
+
+    @Test
+    public void testVoterRegistrationRejectsIdentityDocumentUploads() throws Exception {
+        mockMvc.perform(multipart("/register")
+                        .file(new MockMultipartFile("voterIdFront", "front.png", "image/png", new byte[]{1}))
+                        .with(csrf())
+                        .param("nationalId", "SYNTHETIC" + System.nanoTime())
+                        .param("mobileNumber", "9876543210")
+                        .param("constituency", "Hyderabad, Telangana"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
@@ -634,13 +648,11 @@ public class PageSmokeTest {
     }
 
     @Test
-    public void testVoterRegistrationNormalizesNationalIdBeforeLogin() throws Exception {
+    public void testVoterRegistrationNormalizesNationalIdBeforePasskeyEnrollment() throws Exception {
         String nationalId = "TST-" + String.format("%07d", System.nanoTime() % 10_000_000);
-        byte[] image = createPngImage();
         try {
-            MvcResult result = mockMvc.perform(multipart("/register")
-                        .file(new MockMultipartFile("voterIdFront", "front.png", "image/png", image))
-                        .file(new MockMultipartFile("voterIdBack", "back.png", "image/png", image))
+            MvcResult result = mockMvc.perform(post("/register")
+                        .contentType("application/x-www-form-urlencoded")
                         .with(csrf())
                         .param("nationalId", " " + nationalId.toLowerCase().replace("-", " ") + " ")
                         .param("mobileNumber", "+91 98765-43210")
@@ -659,12 +671,19 @@ public class PageSmokeTest {
                     .andExpect(status().isOk())
                     .andExpect(view().name("register-passkey"))
                     .andExpect(content().string(containsString("data-registration-complete=\"true\"")));
-            mockMvc.perform(get("/api/webauthn/register/options").session(session))
+            mockMvc.perform(get("/account").session(session))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrlPattern("**/login"));
+            MvcResult optionsResult = mockMvc.perform(get("/api/webauthn/register/options").session(session))
                     .andExpect(status().isOk())
-                    .andExpect(content().string(containsString("\"publicKey\"")));
+                    .andExpect(content().string(containsString("\"publicKey\"")))
+                    .andReturn();
+            JsonNode creationOptions = objectMapper.readTree(
+                    optionsResult.getResponse().getContentAsString()).get("publicKey");
+            assertEquals("required", creationOptions.path("authenticatorSelection")
+                    .path("residentKey").asText());
         } finally {
             voterRepository.findByNationalIdIgnoreCase(nationalId.replace("-", "")).ifPresent(saved -> {
-                deleteVoterIdImages(saved);
                 voterRepository.delete(saved);
             });
         }
@@ -672,10 +691,8 @@ public class PageSmokeTest {
 
     @Test
     public void testVoterRegistrationRejectsInvalidIndianMobileNumber() throws Exception {
-        byte[] image = createPngImage();
-        mockMvc.perform(multipart("/register")
-                        .file(new MockMultipartFile("voterIdFront", "front.png", "image/png", image))
-                        .file(new MockMultipartFile("voterIdBack", "back.png", "image/png", image))
+        mockMvc.perform(post("/register")
+                        .contentType("application/x-www-form-urlencoded")
                         .with(csrf())
                         .param("nationalId", "PHONE" + System.nanoTime())
                         .param("mobileNumber", "1234567890"))
@@ -683,19 +700,6 @@ public class PageSmokeTest {
                 .andExpect(view().name("register"))
                 .andExpect(model().attribute("errorMessage",
                         "Enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9."));
-    }
-
-    private void deleteVoterIdImages(Voter voter) {
-        try {
-            if (voter.getVoterIdFrontPath() != null) {
-                Files.deleteIfExists(Path.of(voter.getVoterIdFrontPath()));
-            }
-            if (voter.getVoterIdBackPath() != null) {
-                Files.deleteIfExists(Path.of(voter.getVoterIdBackPath()));
-            }
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("Could not clean up test voter ID photos", e);
-        }
     }
 
     @Test
@@ -708,14 +712,22 @@ public class PageSmokeTest {
 
     @Test
     @WithMockUser(username = TEST_VOTER_USERNAME, roles = "VOTER")
-    public void testVoterVerificationPageRequiresBothIdImages() throws Exception {
+    public void testVoterVerificationPageDoesNotCollectIdentityDocuments() throws Exception {
         var elections = electionRepository.findAll();
         assertFalse(elections.isEmpty(), "Demo data should include an election");
-        mockMvc.perform(get("/ballot/wizard/" + elections.getFirst().getId() + "/step1"))
+        Long electionId = elections.getFirst().getId();
+        mockMvc.perform(get("/ballot/wizard/" + electionId + "/step1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("voter-verification"))
-                .andExpect(content().string(containsString("name=\"voterIdFront\"")))
-                .andExpect(content().string(containsString("name=\"voterIdBack\"")));
+                .andExpect(content().string(containsString("Academic demo only")))
+                .andExpect(content().string(containsString("synthetic voter ID")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("type=\"file\""))));
+
+        mockMvc.perform(multipart("/ballot/wizard/" + electionId + "/step1")
+                        .file(new MockMultipartFile("voterIdFront", "front.png", "image/png", new byte[]{1}))
+                        .with(csrf())
+                        .param("voterId", "TESTVOTER001"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test

@@ -12,6 +12,8 @@
                 <h1 id="passkey-title" class="h3 mb-2">Set up your biometric passkey</h1>
                 <p class="text-muted">Use your device’s fingerprint, face recognition, or screen lock when prompted. The biometric stays on your device; this app receives only a public-key credential.</p>
                 <div id="passkeyMessage" class="alert" role="status" aria-live="polite" hidden></div>
+                <input id="registrationCsrfToken" type="hidden"
+                       th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <button type="button" class="btn btn-primary-inst btn-lg w-100"
                         data-registration-complete="true" onclick="registerPasskey()">
                     Verify with my device &amp; finish registration

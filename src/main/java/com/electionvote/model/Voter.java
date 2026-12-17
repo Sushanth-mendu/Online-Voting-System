@@ -32,12 +32,6 @@ public class Voter {
     @Column(name = "constituency")
     private String constituency;
 
-    @Column(name = "voter_id_front_path")
-    private String voterIdFrontPath;
-
-    @Column(name = "voter_id_back_path")
-    private String voterIdBackPath;
-
     @Column(name = "otp_verified")
     private Boolean otpVerified = false;
 
@@ -98,12 +92,6 @@ public class Voter {
 
     public String getConstituency() { return constituency; }
     public void setConstituency(String constituency) { this.constituency = constituency; }
-
-    public String getVoterIdFrontPath() { return voterIdFrontPath; }
-    public void setVoterIdFrontPath(String voterIdFrontPath) { this.voterIdFrontPath = voterIdFrontPath; }
-
-    public String getVoterIdBackPath() { return voterIdBackPath; }
-    public void setVoterIdBackPath(String voterIdBackPath) { this.voterIdBackPath = voterIdBackPath; }
 
     public boolean isOtpVerified() { return Boolean.TRUE.equals(otpVerified); }
     public void setOtpVerified(boolean otpVerified) { this.otpVerified = otpVerified; }

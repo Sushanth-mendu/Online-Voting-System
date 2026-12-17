@@ -8,9 +8,11 @@ import com.electionvote.service.ElectionService;
 import com.electionvote.service.LocalOtpService;
 import com.electionvote.service.Msg91OtpService;
 import com.electionvote.service.VoterService;
+import com.electionvote.service.VoterAuthenticationService;
 import com.electionvote.service.VotingService;
 import com.electionvote.service.WebAuthnService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,7 +20,6 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -78,11 +79,10 @@ public class BallotController {
         return "voter-verification";
     }
 
-    @PostMapping("/ballot/wizard/{electionId}/step1")
+    @PostMapping(value = "/ballot/wizard/{electionId}/step1",
+            consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public String processStep1(@PathVariable Long electionId,
                                @RequestParam String voterId,
-                               @RequestParam MultipartFile voterIdFront,
-                               @RequestParam MultipartFile voterIdBack,
                                @AuthenticationPrincipal UserDetails userDetails,
                                HttpSession session,
                                RedirectAttributes redirectAttributes) {
@@ -101,12 +101,6 @@ public class BallotController {
         }
         if (!voterIdMatches) {
             redirectAttributes.addFlashAttribute("errorMessage", "Voter ID does not match the ID on this account.");
-            return stepUrl(electionId, 1);
-        }
-        try {
-            voterService.storeVoterIdDocuments(voter, voterIdFront, voterIdBack);
-        } catch (IllegalArgumentException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return stepUrl(electionId, 1);
         }
         session.setAttribute("step1_verified", true);
@@ -471,7 +465,8 @@ public class BallotController {
             session.removeAttribute(key);
         }
         session.setAttribute(WORKFLOW_ELECTION_ID, electionId);
-        if (Boolean.TRUE.equals(session.getAttribute("voter_id_verified_demo"))) {
+        if (Boolean.TRUE.equals(session.getAttribute(
+                VoterAuthenticationService.PASSKEY_AUTHENTICATED_SESSION_ATTRIBUTE))) {
             session.setAttribute("step1_verified", true);
         }
     }
