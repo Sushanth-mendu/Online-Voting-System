@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Candidate Profile')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card-custom p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-4 text-center mb-3 mb-md-0">
+                        <img th:src="${candidate.photoUrl}" class="img-fluid rounded-circle shadow" style="width: 160px; height: 160px; object-fit: cover;" alt="Candidate photo">
+                    </div>
+                    <div class="col-md-8">
+                        <h2 th:text="${candidate.name}">Candidate Name</h2>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <img th:if="${candidate.partySymbolUrl != null and !#strings.isEmpty(candidate.partySymbolUrl)}"
+                                 th:src="${candidate.partySymbolUrl}" th:alt="${candidate.party + ' party symbol'}"
+                                 style="width: 48px; height: 48px; object-fit: contain;">
+                            <h5 class="text-primary mb-0" th:text="${candidate.party}">Party Affiliation</h5>
+                        </div>
+                        <p class="text-muted" th:text="'Running for: ' + ${candidate.position}">Position</p>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <h4>Manifesto & Key Positions</h4>
+                <p class="lead" th:text="${candidate.bio}">Bio and platform manifesto...</p>
+
+                <div class="mt-4 pt-3 border-top">
+                    <a th:href="@{'/elections/' + ${candidate.election.id}}" class="btn btn-outline-primary">&larr; Back to Election</a>
+                    <a th:href="@{'/ballot/' + ${candidate.election.id}}" class="btn btn-success ms-2">Vote in this Election</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

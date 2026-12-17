@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Voter Authentication & Voting Wizard')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="wizard-heading card-inst mb-4">
+                <span class="step-kicker">SECURE VOTING · <span th:text="${election.category}">ELECTION</span></span>
+                <h1 class="h3 mb-2" th:text="${election.title}">Election Title</h1>
+                <p class="text-muted mb-0">Complete each verification step to access your area’s ballot.</p>
+            </div>
+
+            <div class="wizard-steps mb-4" aria-label="Voting progress">
+                <div class="wizard-step" th:classappend="${step == 1 ? 'active' : (step > 1 ? 'completed' : '')}">
+                    <div class="wizard-step-circle">1</div>
+                    <div class="wizard-step-label">ID & Photos</div>
+                </div>
+                <div class="wizard-step" th:classappend="${step == 2 ? 'active' : (step > 2 ? 'completed' : '')}">
+                    <div class="wizard-step-circle">2</div>
+                    <div class="wizard-step-label">Mobile</div>
+                </div>
+                <div class="wizard-step" th:classappend="${step == 3 ? 'active' : (step > 3 ? 'completed' : '')}">
+                    <div class="wizard-step-circle">3</div>
+                    <div class="wizard-step-label">OTP</div>
+                </div>
+                <div class="wizard-step" th:classappend="${step == 4 ? 'active' : (step > 4 ? 'completed' : '')}">
+                    <div class="wizard-step-circle">4</div>
+                    <div class="wizard-step-label">Passkey</div>
+                </div>
+                <div class="wizard-step" th:classappend="${step == 5 ? 'active' : ''}">
+                    <div class="wizard-step-circle">5</div>
+                    <div class="wizard-step-label">Ballot</div>
+                </div>
+            </div>
+
+            <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+            <div class="alert alert-info" th:if="${infoMessage}" th:text="${infoMessage}"></div>
+            <div class="alert alert-warning" th:if="${alreadyVoted}">
+                You have already voted in this election. Each voter can submit only one ballot.
+            </div>
+
+            <section th:if="${step == 1 and !alreadyVoted}" class="card-inst p-4">
+                <span class="step-kicker">IDENTITY CHECK · STEP 1 OF 5</span>
+                <h2 class="h5 mb-2">Confirm your voter ID</h2>
+                <p class="text-muted small mb-4">Enter the ID linked to your voter account and upload clear photos of both sides of your card.</p>
+                <form th:action="@{'/ballot/wizard/' + ${election.id} + '/step1'}" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="voterId">Official voter ID number</label>
+                        <input type="text" id="voterId" name="voterId" class="form-control" th:value="${voter.nationalId}" placeholder="Enter your voter ID" autocomplete="off" required>
+                        <small class="form-text">Must match the voter ID registered to your account.</small>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="voterIdFront" class="form-label fw-bold">Front of voter ID</label>
+                            <input type="file" name="voterIdFront" id="voterIdFront" class="form-control" accept="image/jpeg,image/png" required>
+                            <small class="form-text">JPEG or PNG, up to 5 MB</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="voterIdBack" class="form-label fw-bold">Back of voter ID</label>
+                            <input type="file" name="voterIdBack" id="voterIdBack" class="form-control" accept="image/jpeg,image/png" required>
+                            <small class="form-text">JPEG or PNG, up to 5 MB</small>
+                        </div>
+                    </div>
+                    <div class="ballot-notice mb-4">Your ID images are stored privately for verification and are not made public.</div>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary-inst">Continue to mobile verification &rarr;</button>
+                    </div>
+                </form>
+            </section>
+
+            <section th:if="${step == 2}" class="card-inst p-4">
+                <span class="step-kicker">PHONE CHECK · STEP 2 OF 5</span>
+                <h2 class="h5 mb-2">Confirm your registered mobile</h2>
+                <p class="text-muted small mb-4">Enter the same mobile number you used when registering your voter ID. We’ll send a one-time code if it matches.</p>
+                <form th:action="@{'/ballot/wizard/' + ${election.id} + '/send-otp'}" method="post">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" for="mobileNumber">Registered mobile number</label>
+                        <input type="tel" id="mobileNumber" name="mobileNumber" class="form-control"
+                               inputmode="numeric" pattern="(?:\+91[\s\x2d]?)?[6-9](?:[\s\x28\x29\x2d]*[0-9]){9}"
+                               placeholder="Enter your 10-digit Indian mobile number"
+                               autocomplete="tel" required aria-describedby="registeredMobileHelp">
+                        <small id="registeredMobileHelp" class="form-text">For your privacy, the saved number isn’t displayed. Re-enter it each time you sign in.</small>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a th:href="@{'/ballot/wizard/' + ${election.id} + '/step1'}" class="btn btn-outline-inst">&larr; Back</a>
+                        <button type="submit" class="btn btn-primary-inst">Send my 6-digit code &rarr;</button>
+                    </div>
+                </form>
+            </section>
+
+            <section th:if="${step == 3}" class="card-inst p-4">
+                <span class="step-kicker">ONE-TIME CODE · STEP 3 OF 5</span>
+                <h2 class="h5 mb-2">Verify your mobile number</h2>
+                <p class="text-muted small mb-4">Enter the six-digit code to continue. The code expires after five minutes.</p>
+                <div class="alert alert-info" th:if="${otpSent}">
+                    A verification code was sent to the registered mobile number ending in
+                    <strong th:text="${mobileLastFour}">1234</strong>. It expires in five minutes.
+                </div>
+                <form th:action="@{'/ballot/wizard/' + ${election.id} + '/step3'}" method="post">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" for="otpCode">6-digit verification code</label>
+                        <input type="text" id="otpCode" name="otpCode" class="form-control form-control-lg text-center font-monospace otp-input" placeholder="000000" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                    </div>
+                    <div class="alert alert-warning local-otp-notice" th:if="${localOtp}">
+                        <strong class="d-block">DEMO OTP - Not sent via SMS</strong>
+                        <code class="local-demo-otp" th:text="${localOtp}">123456</code>
+                        <small class="d-block mt-1">Demo only; never use this local code for a real election.</small>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a th:href="@{'/ballot/wizard/' + ${election.id} + '/step2'}" class="btn btn-outline-inst">&larr; Request a new code</a>
+                        <button type="submit" class="btn btn-primary-inst">Verify code &rarr;</button>
+                    </div>
+                </form>
+            </section>
+
+            <section th:if="${step == 4}" class="card-inst p-4 text-center">
+                <span class="step-kicker">DEVICE CHECK · STEP 4 OF 5</span>
+                <h2 class="h5 mb-2">Verify with your passkey</h2>
+                <p class="text-muted small mb-4">Confirm your identity with your device’s secure passkey prompt. Your biometric data stays on your device.</p>
+                <div class="biometric-scanner-box mb-4">
+                    <div class="biometric-icon-wrap" aria-hidden="true">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"></path>
+                            <path d="M19 10a7 7 0 0 0-14 0"></path>
+                            <path d="M12 14a7 7 0 0 0-7 7"></path>
+                            <path d="M19 21a7 7 0 0 0-7-7"></path>
+                        </svg>
+                    </div>
+                    <h3 class="h6 mt-2">Use your device authenticator</h3>
+                    <small class="text-muted d-block">Your device may use its supported biometric or secure screen-lock verification.</small>
+                </div>
+                <div id="passkeyMessage" class="alert" role="status" aria-live="polite" hidden></div>
+                <button th:if="${hasPasskey}" type="button" class="btn btn-primary-inst btn-lg w-100"
+                        th:attr="data-voting-election-id=${election.id}"
+                        th:onclick="'authenticatePasskeyForVote(' + ${election.id} + ')'">
+                    Verify passkey &amp; continue
+                </button>
+                <button th:unless="${hasPasskey}" type="button" class="btn btn-primary-inst btn-lg w-100"
+                        th:attr="data-voting-election-id=${election.id}" onclick="registerPasskey()">
+                    Set up a passkey &amp; verify
+                </button>
+                <p class="small text-muted mt-3 mb-0" th:if="${!hasPasskey}">Set up a passkey once, then verify with it before viewing the ballot.</p>
+            </section>
+
+            <section th:if="${step == 5}" class="card-inst p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div>
+                        <span class="step-kicker">YOUR BALLOT · STEP 5 OF 5</span>
+                        <h2 class="h5 mb-1">Candidates standing in this election</h2>
+                        <small class="text-muted" th:text="'Your area: ' + ${voter.constituency}">Constituency</small>
+                    </div>
+                    <span class="badge-inst badge-open">VERIFIED</span>
+                </div>
+                <form th:action="@{/ballot/confirm-vote}" method="post">
+                    <input type="hidden" name="electionId" th:value="${election.id}">
+                    <p class="text-muted small mb-3">Review each candidate’s party and manifesto, then select one candidate or NOTA.</p>
+                    <div class="alert alert-info" th:if="${#lists.isEmpty(candidates)}">
+                        No candidates have been added for your constituency yet. You can still select NOTA.
+                    </div>
+                    <div class="row g-4 mb-4 candidate-ballot-grid">
+                        <div class="col-12 col-sm-6 col-xl-4" th:each="c : ${candidates}">
+                            <label class="candidate-choice-card candidate-ballot-card d-block h-100"
+                                   th:id="'candidate-card-' + ${c.id}"
+                                   th:onclick="'selectCandidateChoice(' + ${c.id} + ', false)'">
+                                <div class="candidate-card-photo-wrap">
+                                    <img th:if="${c.photoUrl != null and !#strings.isEmpty(c.photoUrl)}"
+                                         th:src="${c.photoUrl}" th:alt="${c.name} + ' photo'"
+                                         class="candidate-card-photo">
+                                    <div th:unless="${c.photoUrl != null and !#strings.isEmpty(c.photoUrl)}"
+                                         class="candidate-card-photo candidate-card-photo-placeholder"
+                                         role="img" th:aria-label="${c.name} + ' photo unavailable'">
+                                        <span aria-hidden="true" th:text="${#strings.substring(c.name, 0, 1)}">C</span>
+                                    </div>
+                                    <span class="candidate-select-indicator">
+                                        <input type="radio" name="candidateId" th:value="${c.id}"
+                                               th:id="'radio-candidate-' + ${c.id}" class="form-check-input" required
+                                               th:aria-label="'Select ' + ${c.name}">
+                                    </span>
+                                </div>
+                                <div class="candidate-card-body">
+                                    <div class="candidate-party-heading">
+                                        <img th:if="${c.partySymbolUrl != null and !#strings.isEmpty(c.partySymbolUrl)}"
+                                             th:src="${c.partySymbolUrl}" th:alt="${c.party + ' party symbol'}"
+                                             class="candidate-party-symbol">
+                                        <span th:unless="${c.partySymbolUrl != null and !#strings.isEmpty(c.partySymbolUrl)}"
+                                              class="candidate-party-symbol candidate-party-symbol-placeholder"
+                                              aria-hidden="true">★</span>
+                                        <h3 class="candidate-party-name"
+                                            th:text="${c.party != null and !#strings.isEmpty(c.party) ? c.party : 'Independent / party not specified'}">
+                                            Party name
+                                        </h3>
+                                    </div>
+                                    <h4 class="candidate-person-name" th:text="${c.name}">Candidate Name</h4>
+                                    <p class="candidate-position mb-1"
+                                       th:if="${c.position != null and !#strings.isEmpty(c.position)}"
+                                       th:text="'Standing for: ' + ${c.position}">Position</p>
+                                    <p class="candidate-constituency mb-0"
+                                       th:if="${c.constituency != null and !#strings.isEmpty(c.constituency) and !#strings.equalsIgnoreCase(c.constituency, 'All')}"
+                                       th:text="'Constituency: ' + ${c.constituency}">Constituency</p>
+                                    <div class="candidate-manifesto"
+                                         th:if="${c.bio != null and !#strings.isEmpty(c.bio)}">
+                                        <h5 class="candidate-manifesto-title">Manifesto and key promises</h5>
+                                        <p class="small mb-0" th:text="${c.bio}">Candidate manifesto</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-12">
+                            <div class="candidate-choice-card nota-choice" id="candidate-card-nota" onclick="selectCandidateChoice(0, true)">
+                                <div class="d-flex align-items-center gap-3">
+                                    <input type="radio" name="candidateId" value="0" id="radio-candidate-nota" class="form-check-input" required>
+                                    <div>
+                                        <h3 class="h6 mb-1">NOTA — None of the Above</h3>
+                                        <small class="text-muted">Choose this if none of the listed candidates represent you.</small>
+                                    </div>
+                                    <span class="badge-inst badge-closed ms-auto">NOTA</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center gap-3">
+                        <a th:href="@{'/ballot/wizard/' + ${election.id} + '/step4'}" class="btn btn-outline-inst">&larr; Back</a>
+                        <button type="submit" id="reviewBallotBtn" class="btn btn-primary-inst btn-lg">Confirm &rarr;</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/webauthn.js}"></script>
+<script>
+    function selectCandidateChoice(candidateId, isNota) {
+        document.querySelectorAll('.candidate-choice-card').forEach(card => {
+            card.classList.remove('selected', 'nota-selected');
+        });
+        const selectedCard = document.getElementById(isNota ? 'candidate-card-nota' : 'candidate-card-' + candidateId);
+        const selectedRadio = document.getElementById(isNota ? 'radio-candidate-nota' : 'radio-candidate-' + candidateId);
+        if (selectedCard && selectedRadio) {
+            selectedCard.classList.add(isNota ? 'nota-selected' : 'selected');
+            selectedRadio.checked = true;
+        }
+    }
+</script>
+</body>
+</html>

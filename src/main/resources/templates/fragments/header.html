@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <title th:text="${title} + ' - VoteSphere'">VoteSphere</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/main.css(v=20261006-10)}">
+    <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
+    <link rel="alternate icon" th:href="@{/favicon.ico}" type="image/x-icon">
+</head>
+<body>
+<nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-light navbar-votesphere sticky-top">
+    <div class="container">
+        <!-- Brand Logo -->
+        <a class="brand-votesphere" th:href="@{/}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            <span>VoteSphere</span>
+        </a>
+
+        <!-- Mobile Toggler Button -->
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarVoteSphere" aria-controls="navbarVoteSphere" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Navbar Menu Items -->
+        <div class="collapse navbar-collapse" id="navbarVoteSphere">
+            <div class="navbar-nav me-auto ms-lg-4 mb-2 mb-lg-0 gap-1">
+                <a class="nav-link-vs" th:href="@{/elections}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    <span>Elections</span>
+                </a>
+                <a class="nav-link-vs" th:href="@{/candidate/register}">
+                    <span>Candidate registration</span>
+                </a>
+                <a class="nav-link-vs" th:href="@{/elections}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    <span>Live Results</span>
+                </a>
+                <a class="nav-link-vs" th:href="@{/how-it-works}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>Security & Passkeys</span>
+                </a>
+                <a class="nav-link-vs" th:href="@{/help}">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <span>Help</span>
+                </a>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 mt-3 mt-lg-0">
+                <a sec:authorize="isAuthenticated()" class="nav-link-vs" th:href="@{/my-votes}">My Vote Receipts</a>
+                <a sec:authorize="hasRole('VOTER')" class="nav-link-vs" th:href="@{/account}">Account</a>
+                <a sec:authorize="hasRole('ADMIN')" class="btn btn-vs btn-vs-outline" th:href="@{/admin/dashboard}">Admin Dashboard</a>
+                <a sec:authorize="hasRole('ADMIN')" class="btn btn-vs btn-vs-outline" th:href="@{/admin/register}">Add Admin</a>
+
+                <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-vs btn-vs-outline w-100">Sign Out</button>
+                </form>
+
+                <a sec:authorize="!isAuthenticated()" class="btn btn-vs btn-vs-outline" th:href="@{/login}">Sign In</a>
+                <a sec:authorize="!isAuthenticated()" class="btn btn-vs btn-vs-primary" th:href="@{/register}">Register Voter</a>
+            </div>
+        </div>
+    </div>
+</nav>

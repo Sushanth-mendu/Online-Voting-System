@@ -1,0 +1,25 @@
+/target/
+/build/
+/out/
+/.agent/
+/.vscode/
+
+# Local databases and voter documents
+/data/
+/uploads/
+/voter-documents/
+*.db
+*.db-*
+*.mv.db
+*.trace.db
+*.h2.db
+*.sqlite
+*.sqlite3
+
+# Local secrets and runtime logs
+.env
+.env.*
+!.env.example
+/secrets/
+*.log
+/logs/

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<footer th:fragment="footer" class="bg-white border-top py-4 mt-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6 mb-3 mb-md-0">
+                <div class="fw-bold text-dark">Institutional Voting Platform</div>
+                <div class="small text-muted">Cryptographic election voting with WebAuthn passkey verification.</div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <ul class="list-inline mb-0 small">
+                    <li class="list-inline-item"><a th:href="@{/privacy}" class="text-muted text-decoration-none">Privacy Policy</a></li>
+                    <li class="list-inline-item text-muted">.</li>
+                    <li class="list-inline-item"><a th:href="@{/terms}" class="text-muted text-decoration-none">Terms and Conditions</a></li>
+                    <li class="list-inline-item text-muted">.</li>
+                    <li class="list-inline-item"><a th:href="@{/contact}" class="text-muted text-decoration-none">Contact Administration</a></li>
+                    <li class="list-inline-item text-muted">.</li>
+                    <li class="list-inline-item"><a th:href="@{/help}" class="text-muted text-decoration-none">Help & FAQ</a></li>
+                </ul>
+            </div>
+        </div>
+        <hr class="my-3 text-muted">
+        <div class="text-center small text-muted">
+            Institutional Election System. All rights reserved.
+        </div>
+    </div>
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</footer>
+</html>

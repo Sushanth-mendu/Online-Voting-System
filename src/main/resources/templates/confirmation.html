@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Vote Successfully Cast')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 text-center">
+            <div class="card-inst p-5">
+                <div class="mb-3">
+                    <span class="badge bg-success text-white p-2 fs-6">VOTE SUCCESSFULLY CAST</span>
+                </div>
+                <h1 class="h3">Your vote has been successfully cast</h1>
+
+                <div class="card-custom my-4 p-4 text-start">
+                    <div class="mb-3"><strong>Voter name:</strong> <span th:text="${voterName}">Voter Name</span></div>
+                    <div><strong>Voter ID:</strong> <span th:text="${voterId}">Voter ID</span></div>
+                </div>
+
+                <form th:action="@{/logout}" method="post" class="mt-4">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <button type="submit" class="btn btn-primary-inst">Log out</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

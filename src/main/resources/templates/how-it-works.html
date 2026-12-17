@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('How It Works')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="text-center mb-5">
+        <h2>How Cryptographic Voting Works</h2>
+        <p class="lead text-muted">Step-by-step transparency from voter identity verification to ballot counting.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-3 text-center">
+            <div class="card-custom p-4 h-100">
+                <div class="display-4 text-primary mb-3">1</div>
+                <h5>Authenticate</h5>
+                <p class="text-muted small">Log in securely using your biometric WebAuthn passkey or registered credentials.</p>
+            </div>
+        </div>
+        <div class="col-md-3 text-center">
+            <div class="card-custom p-4 h-100">
+                <div class="display-4 text-primary mb-3">2</div>
+                <h5>Mark Candidate</h5>
+                <p class="text-muted small">Select your preferred candidates on the interactive ballot workspace.</p>
+            </div>
+        </div>
+        <div class="col-md-3 text-center">
+            <div class="card-custom p-4 h-100">
+                <div class="display-4 text-primary mb-3">3</div>
+                <h5>Biometric Signing</h5>
+                <p class="text-muted small">Cryptographically sign your ballot submission with hardware non-repudiation.</p>
+            </div>
+        </div>
+        <div class="col-md-3 text-center">
+            <div class="card-custom p-4 h-100">
+                <div class="display-4 text-primary mb-3">4</div>
+                <h5>Receipt & Audit</h5>
+                <p class="text-muted small">Receive a unique SHA-256 receipt code to audit that your ballot was counted.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

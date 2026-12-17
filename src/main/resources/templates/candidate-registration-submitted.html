@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Candidate Registration Submitted')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <section class="card-inst p-5 text-center">
+                <span class="badge-inst badge-open mb-3">SUBMITTED FOR REVIEW</span>
+                <h1 class="h3">Candidate registration received</h1>
+                <p class="text-muted mb-4">Your details will appear on the constituency ballot after an administrator approves them.</p>
+                <a th:href="@{/elections}" class="btn btn-primary-inst">Return to elections</a>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

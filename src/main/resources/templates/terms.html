@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Terms of Service')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card-custom p-4">
+                <h2>Terms of Service</h2>
+                <p class="text-muted">Last Updated: October 2026</p>
+                <hr>
+                <h5>1. Authorized Voter Access</h5>
+                <p>Only registered voters with verified credentials are permitted to access and participate in active elections on this platform.</p>
+
+                <h5>2. Integrity & Prohibition of Fraud</h5>
+                <p>Any attempt to tamper with ballot boxes, forge receipts, or compromise cryptographic keys constitutes a violation of institutional policy and applicable election laws.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

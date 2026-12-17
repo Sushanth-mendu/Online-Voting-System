@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Portal Login')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card-inst p-4">
+                <h3 class="h4 text-center mb-3">Portal Login</h3>
+                <p class="text-muted small text-center mb-4">Sign in to your voter or administrator account.</p>
+
+                <div class="alert alert-danger" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+                <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+
+                <form th:action="@{/login}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Username or Email</label>
+                        <input type="text" name="username" class="form-control" placeholder="e.g. voter1 or admin" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-inst btn-lg w-100 mb-3">Sign In &rarr;</button>
+                </form>
+
+                <div class="portal-links pt-3 border-top">
+                    <a th:href="@{/register}" class="portal-link">
+                        <span class="portal-link-icon">V</span>
+                        <span><strong>Create a voter account</strong><small>For people who will cast a ballot</small></span>
+                        <span class="portal-link-arrow">&rarr;</span>
+                    </a>
+                    <div class="small text-muted text-center mt-3">Administrator accounts are created by an existing administrator.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

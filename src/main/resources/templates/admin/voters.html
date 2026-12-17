@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Voter Directory')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <h2 class="mb-3">Registered Voters Directory</h2>
+    <p class="text-muted mb-4">View and manage authorized voter accounts and roles.</p>
+
+    <div class="card-custom p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                <tr>
+                    <th>Full Name</th>
+                    <th>National ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="voter : ${voters}">
+                    <td class="fw-bold" th:text="${voter.fullName}">Full Name</td>
+                    <td th:text="${voter.nationalId}">VOT-001</td>
+                    <td th:text="${voter.username}">username</td>
+                    <td th:text="${voter.email}">email@example.com</td>
+                    <td><span class="badge bg-secondary" th:text="${voter.role}">ROLE_VOTER</span></td>
+                    <td><span class="badge bg-success" th:if="${voter.enabled}">ACTIVE</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

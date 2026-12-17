@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Set Up Your Passkey')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <section class="card-inst p-4" aria-labelledby="passkey-title">
+                <span class="step-kicker">DEVICE VERIFICATION</span>
+                <h1 id="passkey-title" class="h3 mb-2">Set up your biometric passkey</h1>
+                <p class="text-muted">Use your device’s fingerprint, face recognition, or screen lock when prompted. The biometric stays on your device; this app receives only a public-key credential.</p>
+                <div id="passkeyMessage" class="alert" role="status" aria-live="polite" hidden></div>
+                <button type="button" class="btn btn-primary-inst btn-lg w-100"
+                        data-registration-complete="true" onclick="registerPasskey()">
+                    Verify with my device &amp; finish registration
+                </button>
+            </section>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/webauthn.js}"></script>
+</body>
+</html>

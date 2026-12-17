@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Browse Elections')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+        <div>
+            <h2 th:text="${identityVerified ? 'Choose your election' : 'Elections Directory'}">Elections Directory</h2>
+            <div class="alert alert-success mt-2 mb-2" role="status" th:if="${identityVerifiedMessage}" th:text="${identityVerifiedMessage}"></div>
+            <p class="text-muted mb-0" th:if="${identityVerified}">
+                Your ID matched a voter record in this local demo. Select an open election to verify your mobile, enter the OTP, verify your passkey, and then cast one ballot.
+            </p>
+            <p class="text-muted mb-0" th:unless="${identityVerified}">Choose an open election to begin voter verification. Candidate names stay hidden until verification is complete.</p>
+        </div>
+        <a class="btn btn-outline-primary mt-3 mt-md-0" th:href="@{/candidate/register}">Register as a candidate</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6" th:each="election : ${elections}">
+            <div class="card-institutional h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge-inst"
+                              th:classappend="${election.status == 'OPEN' or election.status == 'ACTIVE' ? 'badge-open' : 'badge-closed'}"
+                              th:text="${election.status}">STATUS</span>
+                        <small class="text-muted" th:text="${election.category}">Category</small>
+                    </div>
+                    <h3 class="h5" th:text="${election.title}">Title</h3>
+                    <p class="text-muted small mb-0" th:text="${election.description}">Description</p>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                    <a th:if="${election.status == 'OPEN' or election.status == 'ACTIVE'}" th:href="@{'/ballot/' + ${election.id}}" class="btn btn-sm btn-primary-inst" th:text="${identityVerified ? 'Continue verification' : 'Start voter verification'}">Start voter verification</a>
+                    <a th:if="${election.status == 'CLOSED' or election.status == 'COMPLETED'}" th:href="@{'/results/' + ${election.id}}" class="btn btn-sm btn-secondary-inst">View Results</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 py-5 text-center" th:if="${#lists.isEmpty(elections)}">
+            <div class="card-institutional py-5">
+                <h4 class="h5 text-muted">No elections found</h4>
+                <p class="text-muted small mb-0">There are no elections available right now.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

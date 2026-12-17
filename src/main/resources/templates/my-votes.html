@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('My Vote History')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <h2>📜 My Verifiable Vote Receipts</h2>
+    <p class="text-muted mb-4">A complete cryptographic ledger of ballots cast under your voter account.</p>
+
+    <div class="card-custom p-4" th:if="${not #lists.isEmpty(receipts)}">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                <tr>
+                    <th>Receipt Code</th>
+                    <th>Election</th>
+                    <th>Date & Time</th>
+                    <th>Verification Hash</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="receipt : ${receipts}">
+                    <td class="fw-bold text-primary" th:text="${receipt.receiptCode}">REC-001</td>
+                    <td th:text="${receipt.election.title}">Election Title</td>
+                    <td th:text="${#temporals.format(receipt.timestamp, 'dd MMM yyyy HH:mm')}">Date</td>
+                    <td><code class="small text-muted" th:text="${#strings.abbreviate(receipt.verificationHash, 24)}">Hash...</code></td>
+                    <td><span class="badge bg-success">VERIFIED</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="text-center py-5 card-custom p-4" th:if="${#lists.isEmpty(receipts)}">
+        <p class="text-muted lead">You have not cast any votes yet.</p>
+        <a th:href="@{/elections}" class="btn btn-primary">Browse Active Elections</a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

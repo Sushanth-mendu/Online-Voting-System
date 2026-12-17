@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Confirm Your Vote')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card-inst p-4 text-center">
+                <span class="step-kicker">FINAL CONFIRMATION</span>
+                <h1 class="h3 mb-3">Confirm your vote</h1>
+                <p class="text-muted">Your selected choice is ready to be recorded.</p>
+
+                <div class="card-custom p-4 my-4 text-start">
+                    <p class="mb-1 text-muted small text-uppercase">Your selection</p>
+                    <h2 class="h5 mb-2" th:if="${notaSelected}">NOTA — None of the Above</h2>
+                    <div th:unless="${notaSelected}">
+                        <h2 class="h5 mb-1" th:text="${candidate.name}">Candidate Name</h2>
+                        <p class="text-muted mb-0" th:text="${candidate.party}">Party</p>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning text-start mb-4">
+                    <strong>Important:</strong> You can cast only one vote in this election. Once confirmed, your vote cannot be changed and you cannot vote again.
+                </div>
+
+                <form th:action="@{/ballot/cast-vote}" method="post">
+                    <input type="hidden" name="electionId" th:value="${election.id}">
+                    <div class="d-flex justify-content-between gap-3">
+                        <a th:href="@{'/ballot/wizard/' + ${election.id} + '/step5'}" class="btn btn-outline-inst">Change selection</a>
+                        <button type="submit" class="btn btn-primary-inst btn-lg">Cast my vote</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

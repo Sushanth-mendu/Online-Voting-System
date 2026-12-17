@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/header :: head('Election Details')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="card-custom p-4 mb-4">
+        <span class="badge badge-status badge-active mb-2" th:text="${election.status}">ACTIVE</span>
+        <h2 th:text="${election.title}">Election Title</h2>
+        <p class="lead text-muted" th:text="${election.description}">Description</p>
+
+        <div class="d-flex flex-wrap gap-4 mt-3 pt-3 border-top text-muted small">
+            <div><strong>Category:</strong> <span th:text="${election.category}">Category</span></div>
+            <div><strong>Start Date:</strong> <span th:text="${#temporals.format(election.startDate, 'dd MMM yyyy HH:mm')}">Date</span></div>
+            <div><strong>End Date:</strong> <span th:text="${#temporals.format(election.endDate, 'dd MMM yyyy HH:mm')}">Date</span></div>
+        </div>
+
+        <div class="mt-4">
+            <a sec:authorize="hasRole('VOTER')" th:if="${election.status == 'ACTIVE' or election.status == 'OPEN'}" th:href="@{'/ballot/' + ${election.id}}" class="btn btn-primary-inst btn-lg">Verify identity to view your ballot &rarr;</a>
+            <a sec:authorize="hasRole('ADMIN')" th:if="${election.status == 'ACTIVE' or election.status == 'OPEN'}" th:href="@{'/admin/elections/' + ${election.id} + '/results'}" class="btn btn-info btn-lg">View Live Results</a>
+            <a th:if="${election.status == 'COMPLETED'}" th:href="@{'/results/' + ${election.id}}" class="btn btn-info btn-lg">View Official Results</a>
+        </div>
+    </div>
+    <div class="ballot-notice">
+        <strong>Your ballot stays private.</strong> Candidate names and profiles appear only after your voter ID, mobile number and passkey are verified.
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

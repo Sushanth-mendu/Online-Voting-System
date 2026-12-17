@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Election Results')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="card-custom p-4 mb-4">
+        <span class="badge badge-status badge-completed mb-2" th:text="${election.status}">COMPLETED</span>
+        <h2 th:text="${election.title}">Election Title</h2>
+        <p class="text-muted" th:text="${election.description}">Description</p>
+        <p class="mb-0"><strong>Total Votes Cast:</strong> <span class="badge bg-secondary fs-6" id="total-votes" th:text="${totalVotes}">0</span></p>
+        <p class="text-muted mt-3 mb-0" th:if="${adminView}" role="status" aria-live="polite" id="results-refresh-status">
+            Live results refresh automatically.
+        </p>
+    </div>
+
+    <h3 class="mb-4">Candidate Vote Tallies</h3>
+    <div class="card-custom p-4" th:attr="data-results-url=${adminView ? '/admin/elections/' + election.id + '/results/data' : null}" id="results-panel">
+        <p class="text-muted" th:if="${#maps.isEmpty(results)}">No approved candidates are available for this election.</p>
+        <div class="mb-4" th:each="entry : ${results}" th:attr="data-candidate-id=${entry.key.id}">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <div>
+                    <strong class="fs-5" th:text="${entry.key.name}">Candidate Name</strong>
+                    <span class="text-muted ms-2" th:text="'(' + ${entry.key.party} + ')'">Party</span>
+                </div>
+                <span class="fw-bold candidate-vote-count" th:text="${entry.value} + ' votes'">0 votes</span>
+            </div>
+            <div class="progress" style="height: 24px;">
+                <div class="progress-bar bg-success progress-bar-striped"
+                     role="progressbar"
+                     th:attr="aria-label=${entry.key.name + ': ' + entry.value + ' votes'},aria-valuenow=${totalVotes > 0 ? entry.value * 100.0 / totalVotes : 0}"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     th:style="'width: ' + (${totalVotes > 0 ? (entry.value * 100.0 / totalVotes) : 0}) + '%'"
+                     th:text="${totalVotes > 0 ? #numbers.formatDecimal(entry.value * 100.0 / totalVotes, 1, 1) + '%' : '0%'}">
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:if="${adminView}">
+    (() => {
+        const panel = document.getElementById('results-panel');
+        const status = document.getElementById('results-refresh-status');
+        const totalVotes = document.getElementById('total-votes');
+        let refreshInProgress = false;
+
+        async function refreshResults() {
+            if (refreshInProgress) return;
+            refreshInProgress = true;
+            try {
+                const response = await fetch(panel.dataset.resultsUrl, {
+                    cache: 'no-store',
+                    headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) {
+                    throw new Error(`Results refresh failed with HTTP ${response.status}`);
+                }
+                const snapshot = await response.json();
+                totalVotes.textContent = snapshot.totalVotes;
+                for (const tally of snapshot.candidates) {
+                    const row = panel.querySelector(`[data-candidate-id="${tally.candidateId}"]`);
+                    if (!row) continue;
+                    const percentage = snapshot.totalVotes > 0 ? tally.votes * 100 / snapshot.totalVotes : 0;
+                    row.querySelector('.candidate-vote-count').textContent =
+                        `${tally.votes} ${tally.votes === 1 ? 'vote' : 'votes'}`;
+                    const bar = row.querySelector('.progress-bar');
+                    bar.style.width = `${percentage}%`;
+                    bar.textContent = `${percentage.toFixed(1)}%`;
+                    bar.setAttribute('aria-label', `${tally.candidateName}: ${tally.votes} votes`);
+                    bar.setAttribute('aria-valuenow', percentage);
+                }
+                status.textContent = 'Live results refresh automatically.';
+            } catch (error) {
+                console.error('Unable to refresh election results:', error);
+                status.textContent = 'Live refresh is temporarily unavailable; retrying.';
+            } finally {
+                refreshInProgress = false;
+            }
+        }
+
+        refreshResults();
+        window.setInterval(refreshResults, 3000);
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Privacy Policy')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card-custom p-4">
+                <h2>Voter Privacy Policy</h2>
+                <p class="text-muted">Last Updated: October 2026</p>
+                <hr>
+                <h5>1. Ballot Secrecy</h5>
+                <p>Ballot selections are stored independently from personally identifiable voter records using SHA-256 cryptographic hashes to preserve ballot secrecy while retaining voter verification capabilities.</p>
+
+                <h5>2. Data Retention</h5>
+                <p>Voter identification records are encrypted and retained solely for verifying eligibility and generating cryptographic audit trails during official election windows.</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

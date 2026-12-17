@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Admin Dashboard')}"></head>
+<body>
+<div th:replace="~{fragments/header :: navbar}"></div>
+
+<main class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>⚙️ Election Administration Dashboard</h2>
+            <p class="text-muted">Manage system elections, candidates, voters, and audit settings.</p>
+        </div>
+        <a th:href="@{/admin/election/new}" class="btn btn-success">+ Create New Election</a>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card-custom p-4 text-center">
+                <h6 class="text-muted text-uppercase">Total Elections</h6>
+                <div class="display-4 font-weight-bold text-primary" th:text="${#lists.size(elections)}">0</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom p-4 text-center">
+                <h6 class="text-muted text-uppercase">Registered Voters</h6>
+                <div class="display-4 font-weight-bold text-success" th:text="${#lists.size(voters)}">0</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom p-4 text-center">
+                <h6 class="text-muted text-uppercase">Security Status</h6>
+                <div class="h3 font-weight-bold text-info mt-2">FIDO2 Active</div>
+            </div>
+        </div>
+    </div>
+
+    <h3>Managed Elections</h3>
+    <div class="card-custom p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${elections}">
+                    <td class="fw-bold" th:text="${e.title}">Title</td>
+                    <td th:text="${e.category}">Category</td>
+                    <td><span class="badge badge-status badge-active" th:text="${e.status}">STATUS</span></td>
+                    <td>
+                        <a th:href="@{'/admin/candidates/' + ${e.id}}" class="btn btn-sm btn-outline-primary me-2">Manage Candidates</a>
+                        <a th:href="@{'/admin/elections/' + ${e.id} + '/results'}" class="btn btn-sm btn-outline-info">View Results</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
