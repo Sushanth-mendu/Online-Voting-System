@@ -3,7 +3,7 @@
 A full-stack academic voting prototype built with Java, Spring Boot and server-rendered web pages. It demonstrates voter onboarding, constituency-based ballots, passkey authentication and election administration.
 
 **Project status:** Academic portfolio demonstration using synthetic voter data only; not a production election system.
-
+**Live Demo:** [Open VoteSphere](https://online-voting-system-43f4.onrender.com)
 ## Project at a glance
 
 | Area | Technology / implementation |
