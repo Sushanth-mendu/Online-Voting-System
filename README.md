@@ -1,8 +1,8 @@
 # Online Voting System
 
-A full-stack academic voting prototype built with Java, Spring Boot and server-rendered web pages. It demonstrates voter onboarding, constituency-based ballots, passkey authentication and election administration.
+A personal portfolio project featuring a full-stack voting prototype built with Java, Spring Boot and server-rendered web pages. It demonstrates voter onboarding, constituency-based ballots, passkey authentication and election administration.
 
-**Project status:** Academic portfolio demonstration using synthetic voter data only; not a production election system.
+**Project status:** Personal portfolio demonstration using synthetic voter data only; not a production election system.
 **Live Demo:** [Open VoteSphere](https://online-voting-system-43f4.onrender.com)
 ## Project at a glance
 
@@ -23,7 +23,7 @@ A full-stack academic voting prototype built with Java, Spring Boot and server-r
 
 ## Scope and attribution
 
-This project originated as a college group project. This repository is a portfolio edition; it does not imply exclusive authorship. Use fictional voter IDs and synthetic contact details only. Do not enter real personal data or identity documents. No official voter registry integration or independent election-security certification is claimed.
+This repository is independently maintained by Sushanth Mendu as a personal portfolio project, building on earlier collaborative work. Original contributions retain their attribution. Use fictional voter IDs and synthetic contact details only. Do not enter real personal data or identity documents. No official voter registry integration or independent election-security certification is claimed.
 
 ## 🚀 Features
 
